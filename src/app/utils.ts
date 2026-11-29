@@ -27,6 +27,7 @@ export function getImageUrl(
   blockId: number
 ): string | null {
   const imageFill = engine.block.getFill(blockId);
+  if (imageFill == null) return null;
   const fillImageURI = engine.block.getString(
     imageFill,
     'fill/image/imageFileURI'
@@ -53,23 +54,24 @@ export function formatTime(seconds: number): string {
 }
 
 /**
- * The time at which a block starts on its page. A time offset is relative to
- * the parent, so a clip inside a track adds the track's offset.
+ * The time at which a block starts to play on its page, after the tracks and
+ * groups around it. A group with `group/composition` set plays its children
+ * on its own clock, which has no single page time, so a clip in such a group
+ * counts from where the group starts.
  */
 export function pageTimeOffsetOf(
   engine: CreativeEngine,
   blockId: number
 ): number {
-  let offset = 0;
-  let current: number | null = blockId;
-  while (
-    current != null &&
-    engine.block.getType(current) !== '//ly.img.ubq/page'
+  let block = blockId;
+  for (
+    let parent = engine.block.getParent(block);
+    parent != null && engine.block.getType(parent) === '//ly.img.ubq/group';
+    parent = engine.block.getParent(parent)
   ) {
-    offset += engine.block.getTimeOffset(current);
-    current = engine.block.getParent(current);
+    if (engine.block.getBool(parent, 'group/composition')) block = parent;
   }
-  return offset;
+  return engine.block.getPlayedTimeOffset(block);
 }
 
 /**
