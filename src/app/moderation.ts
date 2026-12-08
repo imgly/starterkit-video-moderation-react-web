@@ -199,7 +199,8 @@ export async function findClips(engine: CreativeEngine): Promise<Clip[]> {
   for (const blockId of blocks) {
     if (!engine.block.supportsFill(blockId)) continue;
     const fill = engine.block.getFill(blockId);
-    if (engine.block.getType(fill) !== VIDEO_FILL_TYPE) continue;
+    if (fill == null || engine.block.getType(fill) !== VIDEO_FILL_TYPE)
+      continue;
     const uri = engine.block.getString(fill, 'fill/video/fileURI');
     if (uri.length === 0) continue;
 
@@ -351,9 +352,8 @@ function describeBlock(
 function imageTargets(engine: CreativeEngine): StillTarget[] {
   return engine.block.findByType('graphic').flatMap((blockId) => {
     if (!engine.block.supportsFill(blockId)) return [];
-    if (
-      engine.block.getType(engine.block.getFill(blockId)) !== IMAGE_FILL_TYPE
-    ) {
+    const fill = engine.block.getFill(blockId);
+    if (fill == null || engine.block.getType(fill) !== IMAGE_FILL_TYPE) {
       return [];
     }
     const url = getImageUrl(engine, blockId);
